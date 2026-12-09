@@ -1,0 +1,30 @@
+services:
+  mongo:
+    image: mongo:7.0.50
+    container_name: franquicias-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: mongosh --quiet --eval "db.adminCommand('ping')"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  app:
+    build: .
+    container_name: franquicias-api
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/franquicias
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:

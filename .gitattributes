@@ -1,0 +1,13 @@
+# Normaliza todos los archivos de texto a LF en el repositorio y al hacer
+# checkout, independientemente de core.autocrlf en la maquina del cliente.
+# Sin esto, clonar en Windows con el core.autocrlf=true (recomendado por el
+# instalador de Git for Windows) corrompe el shebang de mvnw a CRLF y rompe
+# "./mvnw" dentro del stage Linux del Dockerfile ("bad interpreter").
+* text=auto eol=lf
+
+# Los scripts .cmd/.bat son especificos de Windows: se mantienen con CRLF.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# El wrapper de Maven es binario, nunca debe pasar por conversion de EOL.
+.mvn/wrapper/maven-wrapper.jar binary

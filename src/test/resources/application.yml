@@ -1,0 +1,22 @@
+de:
+  flapdoodle:
+    mongodb:
+      embedded:
+        version: 7.0.5
+
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost/franquicias-test
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    root: WARN
+    com.pruebatecnica.franquicias: DEBUG
+    org.springframework.data.mongodb.core.ReactiveMongoTemplate: DEBUG

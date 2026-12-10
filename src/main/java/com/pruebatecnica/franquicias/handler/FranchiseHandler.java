@@ -19,13 +19,6 @@ import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
 import reactor.core.publisher.Mono;
 
-/**
- * Handlers funcionales (estilo {@code HandlerFunction}) de todas las
- * operaciones expuestas sobre franquicias, sucursales y productos. Cada
- * metodo es una transformacion pura de un {@link ServerRequest} a un
- * {@code Mono<ServerResponse>}; no hay estado mutable ni anotaciones
- * {@code @RequestMapping} de por medio (ver {@code RouterConfig}).
- */
 @Component
 public class FranchiseHandler {
 
@@ -137,32 +130,21 @@ public class FranchiseHandler {
                 BranchTopProductResponse.class);
     }
 
-    /**
-     * {@code ServerRequest.bodyToMono} completa un {@code Mono} vacio (sin
-     * error) cuando la peticion no trae cuerpo, en vez de fallar. Sin este
-     * guard, un POST/PATCH sin body se "cuela" silenciosamente por todos los
-     * flatMap de la cadena (la validacion y la llamada al servicio nunca se
-     * ejecutan) y WebFlux responde 200 OK con body nulo, dando una falsa
-     * señal de exito aunque no se haya mutado nada.
-     */
     private static <T> Mono<T> readBody(ServerRequest request, Class<T> bodyType) {
         return request.bodyToMono(bodyType)
                 .switchIfEmpty(Mono.error(
                         new RequestValidationException(List.of("El cuerpo de la solicitud es obligatorio"))));
     }
 
-    /** URI del recurso recien creado, relativa a la ruta de la peticion POST actual. */
     private static URI createdUri(ServerRequest request, String newResourceId) {
         return request.uriBuilder().path("/{id}").build(newResourceId);
     }
 
-    /** $push siempre agrega al final del arreglo, por lo que la ultima sucursal es la recien creada. */
     private static String lastBranchId(FranchiseResponse response) {
         List<BranchResponse> branches = response.branches();
         return branches.get(branches.size() - 1).id();
     }
 
-    /** Analogo a {@link #lastBranchId}, pero dentro de la lista de productos de la sucursal indicada. */
     private static String lastProductId(FranchiseResponse response, String branchId) {
         List<ProductResponse> products = response.branches().stream()
                 .filter(branch -> branch.id().equals(branchId))

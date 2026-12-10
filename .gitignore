@@ -33,6 +33,16 @@ build/
 ### VS Code ###
 .vscode/
 
+### Herramientas de asistencia con IA (configuracion/estado local, no es parte del proyecto) ###
+.claude/
+.codemie/
+.mcp.json
+CLAUDE.md
+.cursor/
+.windsurf/
+.aider*
+.copilot/
+
 ### Env / secrets ###
 .env
 *.env.local

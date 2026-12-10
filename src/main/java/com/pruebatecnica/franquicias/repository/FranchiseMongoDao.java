@@ -12,34 +12,6 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Mono;
 
-/**
- * Encapsula las mutaciones sobre los arreglos embebidos (sucursales y
- * productos) de un {@link Franchise} usando operadores atomicos de MongoDB
- * ($push, $pull, $set con arrayFilters) en lugar de leer-modificar-guardar
- * todo el documento. Esto evita condiciones de carrera cuando dos peticiones
- * modifican la misma franquicia al mismo tiempo (p. ej. dos ajustes de stock
- * concurrentes sobre el mismo producto).
- *
- * <p>Nota de implementacion (arrayFilters): los filtros de arreglo se
- * construyen con el overload {@code filterArray(CriteriaDefinition)}, usando
- * el identificador como prefijo del campo (p. ej. {@code "branch.id"}). El
- * overload {@code filterArray(String identifier, Object expression)} de
- * Spring Data MongoDB envuelve el segundo argumento sin convertirlo, por lo
- * que pasarle un {@link Criteria} directamente produce un
- * {@code CodecConfigurationException} al intentar serializarlo a BSON.</p>
- *
- * <p>Nota de implementacion (atomicidad real): un {@code arrayFilters} que no
- * matchea ningun elemento NO hace fallar la operacion ni el {@code findAndModify}
- * si el documento de nivel superior (filtrado solo por {@code _id}) sigue
- * existiendo; simplemente no modifica esa parte del documento, y el llamador
- * recibiria el documento intacto como si la operacion hubiese sido exitosa.
- * Para que una sucursal/producto eliminado por otra peticion concurrente
- * justo entre la validacion de existencia (en el service) y esta mutacion se
- * traduzca en un {@code Mono} vacio (y no en un 200 silencioso sin efecto),
- * la condicion de existencia del sub-documento objetivo se incluye tambien en
- * el {@code Query} de nivel superior del {@code findAndModify}, no solo en
- * los {@code arrayFilters}.</p>
- */
 @Repository
 public class FranchiseMongoDao {
 
@@ -73,9 +45,6 @@ public class FranchiseMongoDao {
     }
 
     public Mono<Franchise> renameBranch(String franchiseId, String branchId, String newName) {
-        // El Query exige que la sucursal exista en este mismo paso atomico
-        // (no solo en la validacion previa del service): si fue eliminada
-        // justo antes, el findAndModify no matchea nada y retorna vacio.
         Query query = Query.query(branchCriteria(franchiseId, branchId));
         Update update = new Update()
                 .set("branches.$[branch].name", newName)

@@ -23,12 +23,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
-/**
- * Prueba de integracion de extremo a extremo: levanta el contexto completo
- * de Spring (rutas funcionales + handlers + servicio + MongoDB embebido via
- * Flapdoodle, ver {@code src/test/resources/application.yml}) y ejerce el
- * flujo completo de negocio a traves de peticiones HTTP reales.
- */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class FranchiseHandlerIntegrationTest {
 
@@ -206,9 +200,6 @@ class FranchiseHandlerIntegrationTest {
 
     @Test
     void requestWithoutBodyReturnsBadRequestInsteadOfSilentSuccess() {
-        // Regresion: bodyToMono completa un Mono vacio (sin error) cuando no
-        // hay body, por lo que sin el guard explicito del handler la
-        // peticion devolveria 200 con body nulo sin crear nada.
         webTestClient.post()
                 .uri("/api/v1/franchises")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -231,9 +222,6 @@ class FranchiseHandlerIntegrationTest {
 
     @Test
     void unmatchedRouteReturnsAClientErrorInsteadOfFiveHundred() {
-        // Regresion: antes de reconocer ErrorResponseException, cualquier
-        // peticion que no calzara con ninguna ruta funcional (verbo no
-        // soportado, Content-Type incorrecto, ruta inexistente) devolvia 500.
         webTestClient.method(HttpMethod.PUT)
                 .uri("/api/v1/franchises/does-not-exist")
                 .exchange()
@@ -317,9 +305,6 @@ class FranchiseHandlerIntegrationTest {
                 .exchange()
                 .expectStatus().isNotFound();
 
-        // Verificacion de aislamiento entre padres: un branchId/productId
-        // validos pero de OTRA franquicia no deben poder usarse para mutar
-        // esta franquicia.
         String otherFranchiseId = createFranchise("Otra Franquicia");
         webTestClient.patch()
                 .uri("/api/v1/franchises/{fid}/branches/{bid}", otherFranchiseId, realBranchId)

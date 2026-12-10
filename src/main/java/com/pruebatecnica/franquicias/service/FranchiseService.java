@@ -27,9 +27,5 @@ public interface FranchiseService {
 
     Mono<Franchise> renameProduct(String franchiseId, String branchId, String productId, String newName);
 
-    /**
-     * Para una franquicia puntual, retorna el producto con mas stock de cada
-     * una de sus sucursales.
-     */
     Flux<BranchTopProduct> topStockProductPerBranch(String franchiseId);
 }

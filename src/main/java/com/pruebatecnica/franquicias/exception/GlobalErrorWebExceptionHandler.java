@@ -18,16 +18,6 @@ import org.springframework.web.server.ServerWebInputException;
 import org.springframework.web.server.WebExceptionHandler;
 import reactor.core.publisher.Mono;
 
-/**
- * Manejador global de errores para los endpoints funcionales. A diferencia
- * de un stack con {@code @RestController}, los endpoints de tipo
- * {@code RouterFunction}/{@code HandlerFunction} no son interceptados por
- * {@code @ExceptionHandler}/{@code @ControllerAdvice}, por lo que el
- * mecanismo soportado por Spring WebFlux es registrar un
- * {@link WebExceptionHandler} con prioridad mayor a la de los manejadores
- * por defecto (de ahi el {@code @Order(-2)}, un valor menor a los -1 que usa
- * Spring internamente).
- */
 @Component
 @Order(-2)
 public class GlobalErrorWebExceptionHandler implements WebExceptionHandler {
@@ -61,12 +51,6 @@ public class GlobalErrorWebExceptionHandler implements WebExceptionHandler {
             status = HttpStatus.BAD_REQUEST;
             message = "El cuerpo de la solicitud es invalido o no se pudo interpretar";
         } else if (ex instanceof ErrorResponseException errorResponseException) {
-            // Cubre los errores que WebFlux genera internamente cuando ninguna
-            // RouterFunction coincide con la peticion (ruta inexistente, verbo
-            // HTTP no soportado, Content-Type no aceptado, etc.): sin esta rama,
-            // trafico de cliente perfectamente normal (un typo de URL, un verbo
-            // equivocado) se reportaria como 500 en vez de respetar el status
-            // real (404/405/415) que la propia excepcion ya trae.
             status = HttpStatus.valueOf(errorResponseException.getStatusCode().value());
             String detail = errorResponseException.getBody().getDetail();
             message = detail != null ? detail : status.getReasonPhrase();

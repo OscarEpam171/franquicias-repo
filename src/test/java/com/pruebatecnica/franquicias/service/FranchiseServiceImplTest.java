@@ -52,8 +52,6 @@ class FranchiseServiceImplTest {
         service = new FranchiseServiceImpl(franchiseRepository, franchiseMongoDao);
     }
 
-    // ---------- createFranchise / getFranchise / listFranchises ----------
-
     @Test
     void createFranchisePersistsANewAggregateWithEmptyBranches() {
         when(franchiseRepository.save(any(Franchise.class)))
@@ -96,8 +94,6 @@ class FranchiseServiceImplTest {
                 .expectNext(f1, f2)
                 .verifyComplete();
     }
-
-    // ---------- addBranch / renameFranchise ----------
 
     @Test
     void addBranchFailsWithFranchiseNotFoundWhenFranchiseDoesNotExist() {
@@ -142,8 +138,6 @@ class FranchiseServiceImplTest {
                 .verifyComplete();
     }
 
-    // ---------- renameBranch ----------
-
     @Test
     void renameBranchFailsWithBranchNotFoundWhenBranchDoesNotExist() {
         when(franchiseRepository.existsById(FRANCHISE_ID)).thenReturn(Mono.just(true));
@@ -168,11 +162,6 @@ class FranchiseServiceImplTest {
 
     @Test
     void renameBranchFailsWithBranchNotFoundWhenDaoFindsNoMatchDueToARace() {
-        // El branch pasa la validacion previa (requireBranchExists) pero la
-        // mutacion atomica no encuentra nada que modificar (p. ej. porque fue
-        // eliminado entre la validacion y el findAndModify): el DAO devuelve
-        // Mono vacio, y el servicio debe traducir eso a un 404 explicito en
-        // vez de dejar pasar el vacio silenciosamente.
         when(franchiseRepository.existsById(FRANCHISE_ID)).thenReturn(Mono.just(true));
         when(franchiseMongoDao.branchExists(FRANCHISE_ID, BRANCH_ID)).thenReturn(Mono.just(true));
         when(franchiseMongoDao.renameBranch(FRANCHISE_ID, BRANCH_ID, "Nuevo nombre")).thenReturn(Mono.empty());
@@ -180,8 +169,6 @@ class FranchiseServiceImplTest {
         StepVerifier.create(service.renameBranch(FRANCHISE_ID, BRANCH_ID, "Nuevo nombre"))
                 .verifyError(BranchNotFoundException.class);
     }
-
-    // ---------- addProduct ----------
 
     @Test
     void addProductFailsWithBranchNotFoundWhenBranchDoesNotExist() {
@@ -221,8 +208,6 @@ class FranchiseServiceImplTest {
                 .verifyError(BranchNotFoundException.class);
     }
 
-    // ---------- removeProduct ----------
-
     @Test
     void removeProductFailsWithProductNotFoundWhenProductDoesNotExist() {
         when(franchiseRepository.existsById(FRANCHISE_ID)).thenReturn(Mono.just(true));
@@ -259,8 +244,6 @@ class FranchiseServiceImplTest {
         StepVerifier.create(service.removeProduct(FRANCHISE_ID, BRANCH_ID, PRODUCT_ID))
                 .verifyError(ProductNotFoundException.class);
     }
-
-    // ---------- updateProductStock ----------
 
     @Test
     void updateProductStockFailsWithProductNotFoundWhenProductDoesNotExist() {
@@ -299,8 +282,6 @@ class FranchiseServiceImplTest {
                 .verifyError(ProductNotFoundException.class);
     }
 
-    // ---------- renameProduct ----------
-
     @Test
     void renameProductFailsWithProductNotFoundWhenProductDoesNotExist() {
         when(franchiseRepository.existsById(FRANCHISE_ID)).thenReturn(Mono.just(true));
@@ -324,8 +305,6 @@ class FranchiseServiceImplTest {
                 .expectNext(updated)
                 .verifyComplete();
     }
-
-    // ---------- topStockProductPerBranch ----------
 
     @Test
     void topStockProductPerBranchFailsWithFranchiseNotFoundWhenMissing() {

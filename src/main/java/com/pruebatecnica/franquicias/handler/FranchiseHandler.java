@@ -35,6 +35,7 @@ public class FranchiseHandler {
                 .body(franchiseService.listFranchises().map(FranchiseResponse::from), FranchiseResponse.class);
     }
 
+    // Crea la franquicia con la lista de sucursales vacia; se agregan despues via el endpoint de sucursales.
     public Mono<ServerResponse> createFranchise(ServerRequest request) {
         return readBody(request, CreateFranchiseRequest.class)
                 .flatMap(requestValidator::validate)

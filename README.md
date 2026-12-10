@@ -21,9 +21,7 @@ adicionalmente, los puntos extra de: Docker, programacion funcional/reactiva, y 
 6. [Ejemplos con curl](#ejemplos-con-curl)
 7. [Ejecutar las pruebas](#ejecutar-las-pruebas)
 8. [Estructura del proyecto](#estructura-del-proyecto)
-9. [Checklist de criterios de aceptacion y puntos extra](#checklist-de-criterios-de-aceptacion-y-puntos-extra)
-10. [Decisiones de diseno y trade-offs](#decisiones-de-diseno-y-trade-offs)
-11. [Solucion de problemas](#solucion-de-problemas)
+9. [Solucion de problemas](#solucion-de-problemas)
 
 ---
 
@@ -96,6 +94,13 @@ carrera cuando dos peticiones concurrentes modifican la misma franquicia
 ---
 
 ## Como ejecutar en local
+
+Primero, clona el repositorio y entra a la carpeta del proyecto:
+
+```bash
+git clone https://github.com/OscarEpam171/franquicias-repo.git
+cd franquicias-repo
+```
 
 ### Opcion A: Docker Compose (recomendada)
 
@@ -342,82 +347,6 @@ src/main/java/com/pruebatecnica/franquicias/
 ├── exception/                       # Excepciones de dominio + manejador global de errores
 └── validation/RequestValidator.java # Validacion manual de DTOs (necesaria en endpoints funcionales)
 ```
-
----
-
-## Checklist de criterios de aceptacion y puntos extra
-
-**Criterios de aceptacion**
-
-- [x] 1. Proyecto desarrollado en Spring Boot.
-- [x] 2. Endpoint para agregar una nueva franquicia.
-- [x] 3. Endpoint para agregar una nueva sucursal a una franquicia.
-- [x] 4. Endpoint para agregar un nuevo producto a una sucursal.
-- [x] 5. Endpoint para eliminar un producto de una sucursal.
-- [x] 6. Endpoint para modificar el stock de un producto.
-- [x] 7. Endpoint que retorna el producto con mas stock por sucursal, para una franquicia puntual.
-- [x] 8. Persistencia de datos: MongoDB.
-
-**Puntos extra**
-
-- [x] Aplicacion empaquetada con Docker (`Dockerfile` multi-stage + `docker-compose.yml`).
-- [x] Programacion funcional y reactiva (Spring WebFlux + `RouterFunction`/`HandlerFunction`, `Mono`/`Flux` de punta a punta, dominio inmutable con records).
-- [x] Endpoint para actualizar el nombre de una franquicia.
-- [x] Endpoint para actualizar el nombre de una sucursal.
-- [x] Endpoint para actualizar el nombre de un producto.
-- [ ] Aprovisionamiento de la persistencia con IaC (Terraform/CloudFormation).
-- [ ] Despliegue completo en la nube.
-
-Los dos ultimos puntos se dejaron fuera de alcance deliberadamente para esta
-entrega, priorizando que la aplicacion corra de forma confiable en un entorno
-100% local (ver siguiente seccion).
-
----
-
-## Decisiones de diseno y trade-offs
-
-- **MongoDB sobre SQL/Redis/Dynamo**: el modelo franquicia -> sucursales ->
-  productos es jerarquico y se consulta/actualiza casi siempre "por
-  franquicia completa", lo que encaja de forma natural con un documento
-  MongoDB embebido, evitando joins. Se usa el driver **reactivo** oficial de
-  Spring Data para no bloquear ningun hilo de la aplicacion.
-- **Validacion check-then-act + mutacion auto-verificada**: antes de cada
-  mutacion (agregar sucursal, producto, cambiar stock, renombrar, etc.) se
-  valida explicitamente que la franquicia/sucursal/producto exista (da un
-  404 con mensaje claro y especifico). Esa validacion previa es una
-  operacion Mongo separada de la mutacion atomica, asi que en teoria el
-  sub-documento podria desaparecer justo en el medio (p. ej. un DELETE
-  concurrente sobre el mismo producto). Para que esa ventana de carrera no
-  se traduzca en un 200 OK silencioso que no reflejara el cambio pedido, la
-  condicion de existencia del sub-documento objetivo tambien se incluye en
-  el filtro de nivel superior de cada `findAndModify` (no solo en los
-  `arrayFilters`, que por si solos no hacen fallar la operacion si no
-  matchean nada): si el elemento ya no esta, Mongo no encuentra el
-  documento a modificar, el DAO retorna vacio, y el servicio traduce eso en
-  el mismo 404 de negocio (ver `FranchiseMongoDao`/`FranchiseServiceImpl`).
-- **Alcance de nube/IaC**: no se incluyen Terraform/CloudFormation ni
-  despliegue en un proveedor cloud real en esta entrega, para mantener el
-  foco en una ejecucion local reproducible con Docker. Si se quisiera
-  extender: aprovisionar un cluster de MongoDB Atlas (o DocumentDB en AWS)
-  con Terraform usando el provider oficial `mongodbatlas` (o `aws`), y
-  desplegar la imagen Docker de la API en un servicio administrado de
-  contenedores (ECS Fargate, Cloud Run, Azure Container Apps), inyectando
-  `SPRING_DATA_MONGODB_URI` como secreto.
-- **IDs de sub-documentos**: `Branch` y `Product` generan su propio `id`
-  (UUID) en la aplicacion, ya que MongoDB no asigna un `_id` automatico a
-  elementos dentro de un arreglo embebido. Por convencion de Spring Data
-  MongoDB, cualquier propiedad llamada `id` se traduce a `_id` en el
-  documento almacenado (no solo en la raiz del agregado); se fija
-  explicitamente con `@Field("id")` en `Branch`/`Product` para que el nombre
-  en MongoDB sea siempre coherente con el nombre expuesto en la API.
-- **Reproducibilidad del build**: las imagenes base de Docker se fijan a una
-  version exacta (`eclipse-temurin:21.0.13.1_2-jdk`/`-jre-alpine`,
-  `mongo:7.0.50`) en vez de un tag flotante como `21-jdk` o `mongo:7`, para
-  que un rebuild dentro de meses use exactamente las mismas imagenes. El
-  repositorio tambien incluye un `.gitattributes` que fuerza `eol=lf` en
-  `mvnw`: sin eso, clonar el repo en Windows con `core.autocrlf=true` (el
-  valor que recomienda el instalador de Git for Windows) corrompe el shebang
-  del script a CRLF y rompe `./mvnw` dentro de la etapa Linux del Dockerfile.
 
 ---
 
